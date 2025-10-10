@@ -4,10 +4,12 @@ using CoreLink.Services;
 using Microsoft.EntityFrameworkCore;
 using OfficeOpenXml;
 using System;
+using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 var licenseSetting = builder.Configuration["EPPlus:License"];
+QuestPDF.Settings.License = LicenseType.Community;
 
 if (!string.IsNullOrEmpty(licenseSetting))
 {
