@@ -1,0 +1,299 @@
+@model CoreLink.Models.SupplierViewModel
+@{
+    ViewData["Title"] = "Suppliers";
+}
+
+<link rel="stylesheet" href="~/css/supplier.css" asp-append-version="true" />
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show alert-auto" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show alert-auto" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex justify-content-between mb-3 align-items-end">
+    <!-- Left: Title and button stacked vertically -->
+    <div>
+        <h2 class="m-0 mb-3">Suppliers</h2>
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addSupplierModal">
+            <i class="fas fa-circle-plus"></i>
+            Add Supplier
+        </button>
+    </div>
+
+    <!-- Right: Search aligned with button -->
+    <div class="d-flex" style="align-items: flex-end;">
+        <div class="input-group" style="width: 250px;">
+            <span class="input-group-text bg-white border-end-0">
+                <i class="fas fa-search text-muted"></i>
+            </span>
+            <input type="text" id="supplierSearch" class="form-control border-start-0" placeholder="Search supplier" />
+        </div>
+    </div>
+</div>
+
+
+<div class="row g-3">
+    <!-- Supplier List -->
+    <div class="col-lg-5 col-xl-6">
+        <div class="card">
+            <div class="list-group list-group-flush" id="supplierList">
+                @if (Model.Suppliers.Any())
+                {
+                    @foreach (var supplier in Model.Suppliers)
+                    {
+                        <a href="#"
+                           class="list-group-item list-group-item-action d-flex align-items-center justify-content-between supplier-item"
+                           data-id="@supplier.Id"
+                           data-name="@supplier.Name"
+                           data-email="@supplier.Email"
+                           data-contact="@supplier.Contact"
+                           data-type="@supplier.Type"
+                           data-address="@supplier.Location"
+                           data-openpos="@supplier.OpenPOs"
+                           data-balance="@supplier.PendingBalance"
+                           data-recentpos='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                                                                              supplier.RecentPOs ?? new List<CoreLink.Models.PurchaseOrderSummary>(),
+                                                                              new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase }
+                                                                          ))'>
+                    <div class="d-flex align-items-center gap-3">
+                        <div>
+                            <div class="fw-semibold">@supplier.Name</div>
+                            <div class="text-muted small">
+                                @supplier.Type • @supplier.Contact
+                            </div>
+                        </div>
+                    </div>
+                    <span class="text-muted small">Last PO: @(supplier.RecentPOs?.FirstOrDefault()?.Date.ToString("MMM dd") ?? "-")</span>
+                </a>
+                                }
+                }
+                else
+                {
+                    <div class="text-center text-muted py-4">
+                        <strong>No Suppliers Found.</strong><br />
+                        Start by adding your first supplier.
+                    </div>
+                }
+            </div>
+
+            <!-- Pagination -->
+            <div class="mb-3 mt-3 d-flex justify-content-center">
+                <nav aria-label="Supplier pagination">
+                    <ul class="pagination pagination-sm m-0" id="supplierPagination"></ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Supplier Details -->
+    <div class="col-lg-7 col-xl-6">
+        <div class="card">
+            <div class="card-body">
+                <!-- Supplier Header -->
+                <div class="d-flex align-items-start justify-content-between mb-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <div>
+                            <h5 class="m-0" id="supplierName">No supplier</h5>
+                            <div class="text-muted small" id="supplierContact">N/A</div>
+                        </div>
+                    </div>
+                    <div class="text-end small">
+                        <div class="mb-2">Total POs Made: <strong id="supplierOpenPOs">0</strong></div>
+                        <div>Balance: <strong id="supplierBalance" class="text-danger">₱ 0.00</strong></div>
+                    </div>
+                </div>
+
+                <!-- Supplier Address -->
+                <h6 class="fw-bold mb-1">Address</h6>
+                <p class="text-muted small mb-4" id="supplierAddress">N/A</p>
+
+                <!-- Recent POs -->
+                <h6 class="fw-bold mb-2">Recent Purchase Orders</h6>
+                <div class="table-responsive mb-4">
+                    <table class="table align-middle small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>PO #</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th class="text-end">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="supplierPOs">
+                            <tr>
+                                <td colspan="4" class="text-center">No recent purchase orders</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Create PO Button -->
+                <div class="d-flex gap-2">
+                    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addPOModal">
+                        <i class="fas fa-circle-plus"></i>
+                        Create PO
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Add Supplier Modal -->
+<div class="modal fade" id="addSupplierModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <form asp-action="Create" method="post" id="addSupplierForm">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Supplier</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Name</label>
+                            <input asp-for="NewSupplier.Name" class="form-control" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Email</label>
+                            <input asp-for="NewSupplier.Email" class="form-control" />
+                        </div>
+                        <div class="col-sm-3">
+                            <label class="form-label">Contact</label>
+                            <input asp-for="NewSupplier.Contact"
+                                   class="form-control"
+                                   maxlength="11"
+                                   pattern="\d{11}"
+                                   placeholder="09XXXXXXXXX"
+                                   oninput="this.value = this.value.replace(/[^0-9]/g,'').slice(0,11);" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Type</label>
+                            <input asp-for="NewSupplier.Type" class="form-control" placeholder="eg. Wholesale" />
+                        </div>
+                    </div>
+
+                    <hr />
+
+                    <!-- Supplier Address -->
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Region</label>
+                            <select asp-for="RegionCode" asp-items="Model.Regions" class="form-select" id="RegionCode"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Province</label>
+                            <div id="provinceLoader" class="d-none mb-2 text-center">
+                                <div class="spinner-border spinner-border-sm text-success" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <small class="text-muted ms-2">Loading provinces...</small>
+                            </div>
+                            <select asp-for="ProvinceCode" class="form-select" id="ProvinceCode" disabled>
+                                <option>Select Region first</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">City / Municipality</label>
+                            <div id="cityLoader" class="d-none mb-2 text-center">
+                                <div class="spinner-border spinner-border-sm text-success" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <small class="text-muted ms-2">Loading cities...</small>
+                            </div>
+                            <select asp-for="CityCode" class="form-select" id="CityCode" disabled>
+                                <option>Select Province first</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Barangay</label>
+                            <div id="barangayLoader" class="d-none mb-2 text-center">
+                                <div class="spinner-border spinner-border-sm text-success" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <small class="text-muted ms-2">Loading barangays...</small>
+                            </div>
+                            <select asp-for="BarangayCode" class="form-select" id="BarangayCode" disabled>
+                                <option>Select City first</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add PO Modal -->
+<div class="modal fade" id="addPOModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <form asp-action="CreatePO" method="post" id="addPOForm">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title">Create Purchase Order</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" asp-for="NewPO.SupplierId" id="SupplierId" />
+                    <input type="hidden" asp-for="NewPO.StoreId" id="StoreId" />
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Supplier</label>
+                            <input type="text" id="SupplierNameInput" class="form-control" readonly />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Product Name</label>
+                            <input asp-for="NewPO.ProductName" class="form-control" placeholder="Enter product name" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Unit Price</label>
+                            <input asp-for="NewPO.UnitPrice" type="number" step="0.01" class="form-control" placeholder="0.00" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Quantity</label>
+                            <input asp-for="NewPO.Quantity" type="number" class="form-control" placeholder="0" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Status</label>
+                            <select asp-for="NewPO.Status" class="form-select">
+                                <option value="Received">Received</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts{
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/js/alert.js" asp-append-version="true"></script>
+    <script src="~/js/supplier.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,194 @@
+﻿@model CoreLink.Models.RegisterViewModel
+@{
+    ViewData["Title"] = "Register - CoreLink";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/register.css" asp-append-version="true" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="register-wrapper">
+        <div class="register-promo" style="background-image: url('@Url.Content("~/img/shopping-cart.jpg")'); background-size: cover; background-position: center;">
+            <div class="center-text text-white">
+                <h1 class="promo-title">Retail made simple.</h1>
+                <p class="promo-subtitle">Control inventory, sales, and suppliers with CoreLink.</p>
+            </div>
+            <div class="brand-note">
+                <img src="~/img/corelink-logo.png" alt="CoreLink" class="brand-mark" />
+                <div>
+                    <h1 class="h4">CoreLink</h1>
+                    <p>Centralized Management for Retail Operations</p>
+                </div>
+            </div>
+        </div>
+        <div class="register-form-section">
+            <div class="form-container">
+                <h2 class="form-title">Sign Up</h2>
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger" role="alert">
+                        <i class="fas fa-exclamation-triangle me-2"></i> Please correct the errors below.
+                    </div>
+                }
+
+                <form asp-action="Register" method="post" id="registerForm">
+                    <!-- Your Details -->
+                    @Html.AntiForgeryToken()
+                    <h5 class="mt-3 mb-3">Your Details</h5>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3">
+                                <input asp-for="Firstname" class="form-control" placeholder="First Name" />
+                                <label asp-for="Firstname">First Name</label>
+                                <span asp-validation-for="Firstname" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3">
+                                <input asp-for="Lastname" class="form-control" placeholder="Last Name" />
+                                <label asp-for="Lastname">Last Name</label>
+                                <span asp-validation-for="Lastname" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <input asp-for="Email" class="form-control" placeholder="Email address" autocomplete="email" />
+                        <label asp-for="Email">Email Address</label>
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3">
+                                <input asp-for="Password" class="form-control" placeholder="Password" autocomplete="new-password" />
+                                <label asp-for="Password">Password</label>
+                                <span asp-validation-for="Password" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3">
+                                <input asp-for="ConfirmPassword" class="form-control" placeholder="Confirm Password" autocomplete="new-password" />
+                                <label asp-for="ConfirmPassword">Confirm Password</label>
+                                <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="form-floating mb-3">
+                                <input asp-for="Contact"
+                                       class="form-control"
+                                       placeholder="Phone Number"
+                                       maxlength="11"
+                                       pattern="\d{11}"
+                                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,11);" />
+                                <label asp-for="Contact">Phone Number</label>
+                                <span asp-validation-for="Contact" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4" />
+
+                    <!-- Store Details -->
+                    <h5 class="mt-3 mb-3">Store Details</h5>
+                    <div class="form-floating mb-3">
+                        <input asp-for="StoreName" class="form-control" placeholder="Store Name" />
+                        <label asp-for="StoreName">Store Name</label>
+                        <span asp-validation-for="StoreName" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <select asp-for="RegionCode" asp-items="Model.Regions" class="form-select" id="RegionCode"></select>
+                        <label asp-for="RegionCode">Region</label>
+                        <span asp-validation-for="RegionCode" class="text-danger"></span>
+                    </div>
+
+                    <div id="provinceLoader" class="text-center my-2 d-none">
+                        <div class="spinner-border text-success spinner-border-sm" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <small class="text-muted ms-2">Loading provinces...</small>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <select asp-for="ProvinceCode" class="form-select" id="ProvinceCode" disabled>
+                            <option value="">Select Region first</option>
+                        </select>
+                        <label asp-for="ProvinceCode">Province</label>
+                        <span asp-validation-for="ProvinceCode" class="text-danger"></span>
+                    </div>
+
+                    <div id="cityLoader" class="text-center my-2 d-none">
+                        <div class="spinner-border text-success spinner-border-sm" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <small class="text-muted ms-2">Loading cities...</small>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <select asp-for="CityCode" class="form-select" id="CityCode" disabled>
+                            <option value="">Select Province first</option>
+                        </select>
+                        <label asp-for="CityCode">City / Municipality</label>
+                        <span asp-validation-for="CityCode" class="text-danger"></span>
+                    </div>
+
+                    <div id="barangayLoader" class="text-center my-2 d-none">
+                        <div class="spinner-border text-success spinner-border-sm" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <small class="text-muted ms-2">Loading barangays...</small>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <select asp-for="BarangayCode" class="form-select" id="BarangayCode" disabled>
+                            <option value="">Select City first</option>
+                        </select>
+                        <label asp-for="BarangayCode">Barangay</label>
+                        <span asp-validation-for="BarangayCode" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="AgreeToTerms" class="form-check-input" />
+                        <label asp-for="AgreeToTerms" class="form-check-label">
+                            I agree to the <a href="#" class="text-decoration-none" style="color: #2f7d5a;">Terms and Conditions</a>
+                        </label>
+                        <span asp-validation-for="AgreeToTerms" class="text-danger"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-register">
+                        <i class="fas fa-user-plus me-2"></i>
+                        Create Account
+                    </button>
+                </form>
+                <div class="text-center mt-4">
+                    <p class="text-muted">
+                        Already have an account?
+                        <a href="@Url.Action("Index", "Login")" class="text-decoration-none fw-semibold" style="color: #2f7d5a;">
+                            Sign in here
+                        </a>
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/register.js" asp-append-version="true"></script>
+</body>
+</html>
+
+

@@ -1,0 +1,32 @@
+﻿.alert-auto {
+    transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+    .alert-auto.hide {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+
+.card-body canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+#expenseDonutContainer {
+    min-height: 250px;
+}
+
+.chart-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #6c757d;
+    font-style: italic;
+}
+
+@media (max-width: 768px) {
+    div.mb-3 {
+        margin-top: 40px;
+    }
+}
